@@ -1,29 +1,43 @@
 import { useState } from 'react'
-import { StatusBar } from './components/StatusBar'
-import { TabBar, type TabId } from './components/TabBar'
-import { StatusScreen } from './screens/StatusScreen'
-import { IncidentScreen } from './screens/IncidentScreen'
-import { OncallScreen } from './screens/OncallScreen'
-import { SettingsScreen } from './screens/SettingsScreen'
+import { Route, Routes } from 'react-router-dom'
+import { Sidebar } from './components/Sidebar'
+import { TopBar } from './components/TopBar'
+import { OverviewPage } from './pages/OverviewPage'
+import { IncidentsPage } from './pages/IncidentsPage'
+import { IncidentDetailPage } from './pages/IncidentDetailPage'
+import { MonitorsPage } from './pages/MonitorsPage'
+import { OnCallPage } from './pages/OnCallPage'
+import { AlertsPage } from './pages/AlertsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import './theme.css'
-
-const SCREENS: Record<TabId, () => React.ReactElement> = {
-  status: StatusScreen,
-  incidents: IncidentScreen,
-  oncall: OncallScreen,
-  settings: SettingsScreen,
-}
+import './styles/shell.css'
+import './styles/components.css'
+import './styles/pages.css'
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('status')
-  const ActiveScreen = SCREENS[tab]
+  const [range, setRange] = useState('Last 24h')
 
   return (
-    <div className="phone">
-      <StatusBar />
-      <ActiveScreen />
-      <TabBar active={tab} onSelect={setTab} />
-      <div className="homedot" />
+    <div className="app">
+      <Sidebar />
+      <div className="main">
+        <TopBar range={range} onRange={setRange} />
+        <div className="content">
+          <div className="content-wide">
+            <Routes>
+              <Route path="/" element={<OverviewPage range={range} />} />
+              <Route path="/incidents" element={<IncidentsPage />} />
+              <Route path="/incidents/:id" element={<IncidentDetailPage />} />
+              <Route path="/monitors" element={<MonitorsPage />} />
+              <Route path="/on-call" element={<OnCallPage />} />
+              <Route path="/alerts" element={<AlertsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

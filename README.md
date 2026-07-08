@@ -1,16 +1,54 @@
 # OpsDeck
 
-A mobile-first infrastructure monitoring and on-call dashboard. Three dark-theme
-screens in a phone-width column, built with React + TypeScript and hand-written CSS.
+A desktop-first incident, monitoring, and on-call command center for platform
+teams — the kind of console an SRE lives in during an outage. Dark theme, live
+metrics, and a real router with six workspaces. Built with React, TypeScript, and
+hand-written CSS; no UI framework and no backend.
 
-- **Status** — an "all systems operational" banner with 30-day uptime and a list
-  of services (health dots, sparklines, p95/lag figures). A simulated live tick
-  nudges the sparklines every few seconds.
-- **Incident** — INC-2087 detail with error-rate metrics, a 5xx-per-minute bar
-  graph, and a timeline. The acknowledge button toggles the incident state and
-  drops a new entry onto the timeline.
-- **On-call** — a week strip you can tap to change day, primary/backup shift
-  cards, upcoming rotations, and the escalation policy.
+## Pages
+
+- **Overview** — a global uptime banner, fleet KPIs, an active-incident strip, and
+  a health grid of 14 services. Latencies, error rates, throughput, and sparklines
+  tick every few seconds via simulated live jitter.
+- **Incidents** — filter by severity and status or search from the top bar; open an
+  incident for its full detail: a forward-only lifecycle tracker
+  (detected → acknowledged → mitigated → resolved), a 5xx bar graph, an editable
+  timeline, impacted services, responders, and a postmortem editor.
+- **Monitors** — a synthetic-check table (HTTP, TCP, ping, SSL, keyword) with an
+  expandable 90-day uptime bar, plus a validated create-monitor modal.
+- **On-call** — a weekly rotation grid across primary and secondary layers, a
+  shift-override modal, and the escalation policy ladder.
+- **Alerts** — alert rules with live toggles, notification channels
+  (Slack / email / webhook), and a firing-history feed.
+- **Settings** — team roster, an integrations grid, and API tokens (masked
+  `od_live_••••` values you can revoke).
+
+## Architecture
+
+State is immutable and flows through a `useReducer` store; every edit returns a new
+object and is persisted to `localStorage`, so postmortems, monitor toggles, alert
+rules, and shift overrides survive a reload. Seed data is deterministic — a small
+Mulberry32 PRNG keyed off each entity's id — so the dashboard looks the same on
+every load, with live jitter layered on top only for display.
+
+```
+src/
+  main.tsx              router + providers
+  App.tsx               app shell (sidebar, top bar, routes)
+  lib/
+    types.ts            domain model
+    seed.ts             deterministic seed data
+    uptime.ts           uptime, downtime, and error-budget math  (tested)
+    incidentMachine.ts  forward-only incident lifecycle          (tested)
+    format.ts           latency / percent / relative-time helpers
+    live.ts             live-metric jitter + ticking clock hooks
+    rng.ts              seeded PRNG
+    storage.ts          localStorage load / save
+  store/                reducer, actions, provider, selectors
+  components/           Sidebar, TopBar, cards, badges, modal, sparkline…
+  pages/                one file per route
+  styles/               shell / components / pages CSS
+```
 
 ## Run it
 
@@ -18,24 +56,22 @@ screens in a phone-width column, built with React + TypeScript and hand-written 
 npm install
 npm run dev      # start the dev server
 npm run build    # type-check + production build
-npm test         # run the tests
+npm test         # run the vitest suite
 ```
 
-## Layout
+## Tests
 
-```
-src/
-  App.tsx            tab state + screen switch
-  theme.css          design tokens and all styling
-  data/mock.ts       services, incident, and rotation data
-  components/        StatusBar, TabBar, Sparkline, ServiceRow, ShiftCard
-  screens/           Status, Incident, Oncall, Settings
-```
+`npm test` covers the two pieces of real logic plus the app itself:
 
-There's no backend — sample data lives in `src/data/mock.ts` and the live tick is
-simulated client-side. The goal is to get the interaction and visual design right.
+- **uptime.test.ts** — averaging, downtime minutes, health thresholds, and error
+  budgets, including the blown-budget and empty-window edge cases.
+- **incidentMachine.test.ts** — forward-only transitions, immutability, illegal
+  backward moves, and note handling.
+- **App.test.tsx** — renders the app end to end: the service grid, severity
+  filtering, advancing an incident through its lifecycle, and postmortem
+  persistence to `localStorage`.
 
 ## Stack
 
-React 19, TypeScript, Vite, Vitest + Testing Library. No UI framework — plain CSS
-keeps the whole thing small and easy to read.
+React 19, React Router, TypeScript, Vite, Vitest + Testing Library. Plain CSS with
+design tokens — no component library.
